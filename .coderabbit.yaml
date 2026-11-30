@@ -18,3 +18,10 @@ reviews:
     - "!.claude/skills/material-writing/hana652-tech-writing-pack/**"
     # xamfonos technical-writing-best-practices。同上。
     - "!.claude/skills/material-writing/xamfonos-technical-writing-best-practices/**"
+    # npx skills add --copy で入れた第三者の skill 5つ。上流をそのまま置いている（skills-lock.json に版とハッシュ）。
+    # ライセンスは THIRD_PARTY_LICENSES.md にある。
+    - "!.claude/skills/meiseki/**"
+    - "!.claude/skills/yomiyasu/**"
+    - "!.claude/skills/no-ai-slop-ja/**"
+    - "!.claude/skills/frontend-design/**"
+    - "!.claude/skills/pdf/**"

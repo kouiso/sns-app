@@ -38,3 +38,6 @@ __pycache__/
 # 教材本文の保護がそのチェックアウト全体で黙って無効になる（codex 指摘 2026-08-09。
 # rollback 手順は「コミットされない」と書いていたが、実際は ignore されていなかった）。
 .claude/disable-material-writing-gate
+
+# yomiyasu が推敲のたびに作業フォルダへ書く下書きの写し（成果物ではない）
+.yomiyasu/
