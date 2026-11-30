@@ -59,7 +59,7 @@
 
 - **種別**: beginner
 - **何をしようとしたか**: `npx expo start --ios` で開発サーバーを立てる
-- **何が起きたか**: `Port 8081 is running mypappy in another window` と出て止まった。
+- **何が起きたか**: `Port 8081 is running another app in another window` と出て止まった。
   さらに 8082 は別のアプリ（OrbStack）が使っていた
 - **どう気づいたか**: Expo が**どのプロセスが使っているかまで表示してくれた**
 - **どう抜けたか**: 空いているポートを探して `--port 8090` を明示した。
