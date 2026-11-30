@@ -21,7 +21,8 @@ model: sonnet
 |---|---|
 | 共通入口の契約 | `python3 scripts/ci/test_ci_entry.py` |
 | 検査器の自己テスト | `bash .github/ci/run.sh qa-selftests` |
-| G3 の5検査 | `cd prototype-chapter && npm run gate:g3`（本番の章に当てる時は `tools/g3-full.sh` に章のパスと `--start-state-manifest`・`--dev-logs-dir` を渡す） |
+| G3 の5検査（CI と同じ試作の入口） | `bash .github/ci/run.sh g3-trial`（中身は `npm run gate:g3:trial`） |
+| G3 の5検査（本番の章） | `cd prototype-chapter && tools/g3-full.sh --start-state-manifest <manifest> --dev-logs-dir ../dev-logs <章のパス>`。引数なしの `npm run gate:g3` は試作の `chapter.md` を既定の対象にして、manifest と開発ログが無いので落ちる（2026-11-30 に実測。試作用の既定で、本番の判定ではない） |
 | G3 の個別 | `cd prototype-chapter && tools/g3-style.sh` / `g3-structure.sh` / `g3-policy.sh` / `g3-dev-log.sh` / `g3-start-state.sh` |
 | G4 受領証 | `cd prototype-chapter && tools/g4-receipt.sh <章ID>` |
 | G5 引用 | `cd prototype-chapter && tools/g5-quote.sh`（embedmd 1.0.0 が要る） |
