@@ -81,7 +81,7 @@ Origin: 2026-08-10 — example-org/example-web#3193 で `MODE: PENDING` と宣�
 結論だけ出し、最後に「PENDING で呼ばれとるけど下書きは作ってへん（重複になるため）」と自分で
 省略を決めた。宣言は厳密側、実行は省力側という都合のええ読み替えやった。
 
-- **bot のレビューの扱い**: Devin Review は起こさず、待たず、マージの条件にしない。マージの条件は、`self-review` の「Ready とマージの前の確かめ」がそろう事（今の head の must 0件の判定と、残っている `CHANGES_REQUESTED` と対応の無い must が無い事、判定の後に入れ先が替わっていない事を含む）。数える判定は、今の head への Comment レビュー1件だけ。本文の1行目は `判定: 直す 0件（head: <SHA 40桁>・base: <入れ先のブランチ名> <SHA 40桁>）`、2行目は `must 0件・反証: 済み`。下の Phase 4a・4b の投稿とは別に、この2行だけで投稿する。この2行の投稿は、kouiso の決まりでマージに要る物なので、許されている投稿として扱う。READ-ONLY モードの「一切せん」と「このモードで禁止される操作」には入れず、`pending` が無いのに書き込んだ時の Detection にも数えない。判定を出すレビュー役は、反証まで済んだら、頼み直しを待たずにこの1件を投稿する。投稿したら、返り値の `user.login` を使って `見る人の名義: <login>` の1行を返事に書き、PR 本文に足すよう作者に頼む。判定を投稿した時は、READ-ONLY の終わりの1行を「READ-ONLY モードなので、判定の1件だけを投稿した。指摘は投稿していない。指摘を投稿するなら /review-pr pending <PR> で呼び直してほしい。」に替える。ほかの投稿の禁止と、Phase 6 の Submit を kouiso がやる事は変えない。1行目の `直す N件` には直す指摘の数を書く。2行目の `must N件` には must の数を書き、「直さない」に回した物と、重複として外したが直っていない物も数える。両方が 0 の時だけ Ready にする。反証役を立てられない時は「反証未実施」と報告し、この判定も APPROVE も出さない（2d の「親のレビューだけで続ける」より、こちらを優先する）。2回目からは、前に見た head から今の head までの全差分も見る。判定は、作った AI とは別のレビュー役が出し、もう1人の反証役が崩しにかかった後の物だけを数える。すでに付いている Devin Review と CodeRabbit の指摘は、重さを問わず全部に、直した commit か直さない理由を返信し、解決してからマージする。
+- **bot のレビューの扱い**: Devin Review は起こさず、待たず、マージの条件にしない。マージの条件は、`self-review` の「Ready とマージの前の確かめ」がそろう事（今の head の must 0件の判定と、残っている `CHANGES_REQUESTED` と未解決のスレッドが無い事、判定の後に入れ先が替わっていない事を含む）。数える判定は、今の head への Comment レビュー1件だけ。本文の1行目は `判定: 直す 0件（head: <SHA 40桁>・base: <入れ先のブランチ名> <SHA 40桁>）`、2行目は `must 0件・反証: 済み`。下の Phase 4a・4b の投稿とは別に、この2行だけで投稿する。must は必ずレビューのスレッドに付け、行を指せない must はファイル単位のスレッド（`subject_type=file`）にする。レビューの本文や会話欄だけに must を書かない。スレッドは、直した commit の SHA か、直さない理由を返信してから解決する。判定に書く base は、見始めた時に控えたブランチ名と SHA。投稿の直前に今の入れ先と比べ、別のブランチに替わった時と、控えた SHA が履歴から消えた時は見直す。判定は、ほかのレビューの投稿が全部済んだ後、最後に出す。この2行の投稿は、kouiso の決まりでマージに要る物なので、許されている投稿として扱う。READ-ONLY モードの「一切せん」と「このモードで禁止される操作」には入れず、`pending` が無いのに書き込んだ時の Detection にも数えない。判定を出すレビュー役は、反証まで済んだら、頼み直しを待たずにこの1件を投稿する。投稿したら、返り値の `user.login` を使って `見る人の名義: <login>` の1行を返事に書き、PR 本文に足すよう作者に頼む。判定を投稿した時は、READ-ONLY の終わりの1行を「READ-ONLY モードなので、判定の1件だけを投稿した。指摘は投稿していない。指摘を投稿するなら /review-pr pending <PR> で呼び直してほしい。」に替える。ほかの投稿の禁止と、Phase 6 の Submit を kouiso がやる事は変えない。1行目の `直す N件` には直す指摘の数を書く。2行目の `must N件` には must の数を書き、「直さない」に回した物と、重複として外したが直っていない物も数える。両方が 0 の時だけ Ready にする。反証役を立てられない時は「反証未実施」と報告し、この判定も APPROVE も出さない（2d の「親のレビューだけで続ける」より、こちらを優先する）。2回目からは、前に見た head から今の head までの全差分も見る。判定は、作った AI とは別のレビュー役が出し、もう1人の反証役が崩しにかかった後の物だけを数える。すでに付いている Devin Review と CodeRabbit の指摘は、重さを問わず全部に、直した commit か直さない理由を返信し、解決してからマージする。
 
 ### 配布（このリポジトリに置く）
 
@@ -452,7 +452,7 @@ Before any review work, fetch each PR's linked Issue and exclude PRs that fail a
 | Filter | Exclude condition |
 | --- | --- |
 | PR `isDraft` | true → exclude (WIP) |
-| Review gate already passed on the current head | the command in item 1 of `self-review`'s 「Ready とマージの前の確かめ」, run with `R=<OWNER>/<REPO>` and `N=<PR_NUMBER>`, prints exactly `true` → exclude. `false`, empty output, or a failed command does not exclude. An Approve alone never excludes |
+| Review gate already passed on the current head | the command in item 1 of `self-review`'s 「Ready とマージの前の確かめ」, run with `R=<OWNER>/<REPO>` and `N=<PR_NUMBER>`, prints exactly `true` → exclude. The command also counts unresolved threads, so a thread added after the verdict keeps the PR in scope. `false`, empty output, or a failed command does not exclude. An Approve alone never excludes |
 | Linked Issue project status | NOT `Code Review` → exclude (not ready) |
 
 Issue status fetch is a 2-step process: PR → linked Issue node ID → Issue's project items.
@@ -1406,16 +1406,21 @@ Anything that cannot be anchored — release ordering, which PR should ship firs
 arbitration, a point that spans several files with no single owning line — **does not get
 posted at all.** It goes in the HTML sheet and the chat summary, where kouiso decides.
 
+例外は、この PR の欠陥で、付ける行が無い MUST。落とさず、一番関わりの深い変更ファイルに、ファイル単位のスレッド
+（REST `POST /repos/<O>/<R>/pulls/<N>/comments` に `subject_type=file`・`path`・`commit_id`・`body`）で付ける。
+レビューの本文や会話欄だけに MUST を書かない。マージの可否は、スレッドの解決の印で数えるため。
+
 Reason: an unanchored comment lands as a PR-level wall of text the author cannot act on in
 place. It reads as a blocker without a location, and the thread cannot be resolved by an edit.
 
 Before writing prose, answer for each finding: which file, which start line, which end line.
-No answer → drop it from the post set. Do not convert it into a review-body paragraph as a
+No answer → drop it from the post set（上の例外の MUST は除く）. Do not convert it into a review-body paragraph as a
 workaround. Do not attach it to the nearest loosely-related line.
 
 Exception: a single PR-level comment is allowed when kouiso explicitly asks for one this round.
 
-Detection: a posted comment has no `path` + `startLine`/`line` = VIOLATION.
+Detection: a posted comment has no `path` + `startLine`/`line`（MUST のファイル単位のスレッドは `path` だけでよい）= VIOLATION.
+Detection: MUST がレビューの本文か会話欄だけにあり、スレッドが無い = VIOLATION。
 Detection: a finding about release order, ship sequence, or spec choice appears in posted text
   (inline or review body) without kouiso asking for it this round = VIOLATION.
 Detection: a body contains `相談させてください` / `別PRで先に入れるか` / `〜は出せない前提` = VIOLATION
@@ -1490,7 +1495,7 @@ For every suggestion block:
    breaks. `[MUST]` / `[SHOULD]` stay in the internal findings list and the HTML sheet only.
    Reason: the author reads a bracketed severity token as a machine grading them. The severity
    is already carried by what the sentence says — 「〜が開けなくなります」 outranks 「〜も検討できます」
-   without a label. Rendering the label makes a colleague's note read like linter output.
+   without a label. 残った MUST は文の中の印ではなく、スレッドの解決の印で数える（Step build-h）. Rendering the label makes a colleague's note read like linter output.
    Detection: a posted body contains `[MUST]` / `[SHOULD]` / `[SUGGEST]` / `[Q]` / `[IMO]` /
    `[NITS]` anywhere = VIOLATION.
 2. **PR コメント本体は標準語、ただし堅くせん** — Kansai dialect is banned, but standard Japanese
@@ -1526,7 +1531,7 @@ For every suggestion block:
 | Consistent terminology | Variable names, type names match across all comments |
 | No catalog code in body | No `(BUG)` / `(CATEGORY-CODE)` appears anywhere in the posted text |
 | No tag in body | No `[MUST]` / `[SHOULD]` / `[SUGGEST]` / `[Q]` / `[IMO]` / `[NITS]` in the posted text |
-| Inline-anchorable | The comment has `path` + `startLine`/`line`; unanchorable findings were dropped |
+| Inline-anchorable | The comment has `path` + `startLine`/`line`; unanchorable findings were dropped（MUST はファイル単位のスレッドにする。Step build-h） |
 | Suggestion present or excused | Contiguous concrete fix → suggestion block; otherwise the body states why not |
 | Hedge present when needed | Every finding under 90% code-confidence carries one own-fallibility sentence |
 | Length limits met | Counted on this exact body (200 / 80 / 3), before showing it to kouiso |
@@ -1849,7 +1854,8 @@ findings source was last read = VIOLATION.
 Detection: source count and page count disagree for any PR AND the page was sent anyway = VIOLATION.
 
 **Step build-v.3 — Per-comment posting-rule check.** Four rules, checked mechanically by
-`sheet-preflight.py`: (1) inline-only — a finding with no diff-line anchor is not posted,
+`sheet-preflight.py`: (1) inline-only — a finding with no diff-line anchor is not posted
+（MUST のファイル単位のスレッドは除く。Step build-h）,
 (2) a single-location fix of ≤10 lines carries a `suggestion` block and the `修正案つき` tag
 agrees with it, (3) a card under 90% confidence carries fallible framing inside the body,
 (4) prose stays under ~350 chars, casual standard Japanese, 🙏 at most once.
@@ -1903,6 +1909,7 @@ Then, for each built comment:
 2. **Wait** for kouiso to say OK, request modifications, or skip
 3. **Post**:
    - New thread: GraphQL `addPullRequestReviewThread`
+   - 付ける行が無い MUST: ファイル単位のスレッド（Step build-h）
    - Reply to existing bot thread (from Phase 3b.5): REST `POST /repos/<O>/<R>/pulls/<N>/comments/<COMMENT_ID>/replies` with `@<author>` mention
 4. **Compressed re-display**: `投稿済み: [<TAG>] <1 行 title> — <thread URL>`. Full body re-display happens only at session end (`投稿済み一覧:`).
 5. **Confirm** the post succeeded and provide the PR URL
@@ -1971,7 +1978,7 @@ For every unresolved thread, produce one row:
 `isResolved` を見て「未対応」と書くのと同じ誤りや。確かめる前に「詰まり」「ブロッカー」
 「マージへの一手」と呼ぶな。
 
-公開リポジトリの運用条件は、GitHub が強制しなくてもマージ条件として残る。中身は bot の指摘の解決と、`self-review` の「Ready とマージの前の確かめ」（判定と、残っている `CHANGES_REQUESTED`）。下の3手は GitHub 側の強制を調べる手順なので、この運用条件を消さず、可否欄では両方を分けて書く。下の「赤い状態」の扱いは、この運用条件に当たらない値だけに当てる。
+公開リポジトリの運用条件は、GitHub が強制しなくてもマージ条件として残る。中身は bot の指摘の解決と、`self-review` の「Ready とマージの前の確かめ」（判定、残っている `CHANGES_REQUESTED`、未解決のスレッド）。下の3手は GitHub 側の強制を調べる手順なので、この運用条件を消さず、可否欄では両方を分けて書く。下の「赤い状態」の扱いは、この運用条件に当たらない値だけに当てる。
 
 止める仕組みを探す3手（3つとも走らせてから可否を言う）:
 
