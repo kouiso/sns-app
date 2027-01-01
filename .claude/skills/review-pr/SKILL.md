@@ -274,8 +274,8 @@ Execute ALL before writing a single finding:
 | # | Source | Method | What to Confirm |
 |---|--------|--------|-----------------|
 | 1 | PR body | `gh pr view {number}` | Overview, scope, intentional omissions |
-| 2 | Author's self-comments | `gh api pulls/{number}/comments --jq 'select(.user.login=="AUTHOR")'` | Design decisions, "not fixing" rationale |
-| 3 | Existing review comments + replies | `gh api pulls/{number}/comments` (all) | Already-resolved points, author rebuttals |
+| 2 | Author's self-comments | `gh api --paginate pulls/{number}/comments --jq 'select(.user.login=="AUTHOR")'` | Design decisions, "not fixing" rationale |
+| 3 | Existing review comments + replies | `gh api --paginate pulls/{number}/comments` (all) | Already-resolved points, author rebuttals |
 | 4 | Related Issue body + all comments | `gh issue view {number} --comments` | Spec, requirements, acceptance criteria |
 | 5 | CI state | `gh pr checks {number}` | Must be green before flagging |
 | 6 | Full diff | `gh pr diff {number}` or `git diff base...head` | Every changed file, every hunk |
@@ -546,7 +546,7 @@ Then execute the remaining steps of "事前情報の完全読み込み（Mandato
 2. Full diff: `gh pr diff <PR_NUMBER> --repo <OWNER/REPO>`
 3. All existing review comments (human + bot + PR author self-comments + kouiso's past drafts):
    ```bash
-   gh api repos/<OWNER>/<REPO>/pulls/<PR_NUMBER>/comments
+   gh api --paginate repos/<OWNER>/<REPO>/pulls/<PR_NUMBER>/comments
    ```
 4. Existing pending review (if kouiso has past drafts on this PR):
    ```bash
