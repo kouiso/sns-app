@@ -274,7 +274,7 @@ Execute ALL before writing a single finding:
 | # | Source | Method | What to Confirm |
 |---|--------|--------|-----------------|
 | 1 | PR body | `gh pr view {number}` | Overview, scope, intentional omissions |
-| 2 | Author's self-comments | `gh api --paginate pulls/{number}/comments --jq 'select(.user.login=="AUTHOR")'` | Design decisions, "not fixing" rationale |
+| 2 | Author's self-comments | `gh api --paginate pulls/{number}/comments --jq '.[] | select(.user.login=="AUTHOR")'` | Design decisions, "not fixing" rationale |
 | 3 | Existing review comments + replies | `gh api --paginate pulls/{number}/comments` (all) | Already-resolved points, author rebuttals |
 | 4 | Related Issue body + all comments | `gh issue view {number} --comments` | Spec, requirements, acceptance criteria |
 | 5 | CI state | `gh pr checks {number}` | Must be green before flagging |
