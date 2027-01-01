@@ -81,7 +81,7 @@ Origin: 2026-08-10 — example-org/example-web#3193 で `MODE: PENDING` と宣�
 結論だけ出し、最後に「PENDING で呼ばれとるけど下書きは作ってへん（重複になるため）」と自分で
 省略を決めた。宣言は厳密側、実行は省力側という都合のええ読み替えやった。
 
-- **bot のレビューの扱い**: Devin Review は起こさず、待たず、マージの条件にしない。マージの条件は、今の head に must 0件の判定がある事。数える判定は、今の head への Comment レビュー1件だけ。本文の1行目は `判定: 直す 0件（head: <SHA 40桁>）`、2行目は `must 0件・反証: 済み`。下の Phase 4a・4b の投稿とは別に、この2行だけで投稿する。この2行の投稿は、kouiso の決まりでマージに要る物なので、許されている投稿として扱う。READ-ONLY モードの「一切せん」と「このモードで禁止される操作」には入れず、`pending` が無いのに書き込んだ時の Detection にも数えない。判定を出すレビュー役は、反証まで済んだら、頼み直しを待たずにこの1件を投稿する。判定を投稿した時は、READ-ONLY の終わりの1行を「READ-ONLY モードなので、判定の1件だけを投稿した。指摘は投稿していない。指摘を投稿するなら /review-pr pending <PR> で呼び直してほしい。」に替える。ほかの投稿の禁止と、Phase 6 の Submit を kouiso がやる事は変えない。1行目の `直す N件` には直す指摘の数を書く。2行目の `must N件` には must の数を書き、「直さない」に回した物と、重複として外したが直っていない物も数える。両方が 0 の時だけ Ready にする。反証役を立てられない時は「反証未実施」と報告し、この判定も APPROVE も出さない（2d の「親のレビューだけで続ける」より、こちらを優先する）。このリポジトリで self-review を回す時は、手順2の「この1行だけ」の判定を、この2行の1件に読み替える。「Ready とマージの前の確かめ」では、2行目も確かめる。2回目からは、前に見た head から今の head までの全差分も見る。判定は、作った AI とは別のレビュー役が出し、もう1人の反証役が崩しにかかった後の物だけを数える。すでに付いている Devin Review と CodeRabbit の指摘は、重さを問わず全部に、直した commit か直さない理由を返信し、解決してからマージする。
+- **bot のレビューの扱い**: Devin Review は起こさず、待たず、マージの条件にしない。マージの条件は、`self-review` の「Ready とマージの前の確かめ」がそろう事（今の head の must 0件の判定と、残っている `CHANGES_REQUESTED` が無い事を含む）。数える判定は、今の head への Comment レビュー1件だけ。本文の1行目は `判定: 直す 0件（head: <SHA 40桁>）`、2行目は `must 0件・反証: 済み`。下の Phase 4a・4b の投稿とは別に、この2行だけで投稿する。この2行の投稿は、kouiso の決まりでマージに要る物なので、許されている投稿として扱う。READ-ONLY モードの「一切せん」と「このモードで禁止される操作」には入れず、`pending` が無いのに書き込んだ時の Detection にも数えない。判定を出すレビュー役は、反証まで済んだら、頼み直しを待たずにこの1件を投稿する。判定を投稿した時は、READ-ONLY の終わりの1行を「READ-ONLY モードなので、判定の1件だけを投稿した。指摘は投稿していない。指摘を投稿するなら /review-pr pending <PR> で呼び直してほしい。」に替える。ほかの投稿の禁止と、Phase 6 の Submit を kouiso がやる事は変えない。1行目の `直す N件` には直す指摘の数を書く。2行目の `must N件` には must の数を書き、「直さない」に回した物と、重複として外したが直っていない物も数える。両方が 0 の時だけ Ready にする。反証役を立てられない時は「反証未実施」と報告し、この判定も APPROVE も出さない（2d の「親のレビューだけで続ける」より、こちらを優先する）。2回目からは、前に見た head から今の head までの全差分も見る。判定は、作った AI とは別のレビュー役が出し、もう1人の反証役が崩しにかかった後の物だけを数える。すでに付いている Devin Review と CodeRabbit の指摘は、重さを問わず全部に、直した commit か直さない理由を返信し、解決してからマージする。
 
 ### 配布（このリポジトリに置く）
 
@@ -452,7 +452,7 @@ Before any review work, fetch each PR's linked Issue and exclude PRs that fail a
 | Filter | Exclude condition |
 | --- | --- |
 | PR `isDraft` | true → exclude (WIP) |
-| Human approval on the current head | the command below prints `true` (a human `APPROVED` on `headRefOid` and no human whose latest verdict on it is `CHANGES_REQUESTED`) → exclude. Anything else, including a failed command or a bot-only approval, does not exclude |
+| Review gate already passed on the current head | the command in item 1 of `self-review`'s 「Ready とマージの前の確かめ」, run with `R=<OWNER>/<REPO>` and `N=<PR_NUMBER>`, prints exactly `true` → exclude. `false`, empty output, or a failed command does not exclude. An Approve alone never excludes |
 | Linked Issue project status | NOT `Code Review` → exclude (not ready) |
 
 Issue status fetch is a 2-step process: PR → linked Issue node ID → Issue's project items.
@@ -460,8 +460,7 @@ Issue status fetch is a 2-step process: PR → linked Issue node ID → Issue's 
 ```bash
 # Step 1: get PR metadata + linked Issue node IDs
 gh pr view <PR_NUMBER> --repo <OWNER/REPO> --json isDraft,headRefOid,closingIssuesReferences
-# Human approval on the current head: prints true -> exclude. Latest verdict per human reviewer; bot reviews are ignored
-out="$(gh api --paginate --slurp repos/<OWNER>/<REPO>/pulls/<PR_NUMBER>/reviews)" && printf '%s' "$out" | jq --arg head <headRefOid> '[.[][] | select(.commit_id == $head and .user.type != "Bot" and (.state | IN("APPROVED", "CHANGES_REQUESTED", "DISMISSED")))] | group_by(.user.login) | map(max_by(.submitted_at).state) | any(. == "APPROVED") and (any(. == "CHANGES_REQUESTED") | not)'
+# Review gate: run the command from self-review (see the table above). Do not keep a second copy of it here
 # closingIssuesReferences gives Issue numbers; resolve to node IDs:
 gh api graphql -f query='{
   repository(owner:"<OWNER>", name:"<REPO>") {
@@ -1683,7 +1682,8 @@ The Approve-可否 table carries a `この指摘を全部直せばマージで�
   a release-order gate, a spec decision owed by PM, or a dependency on another PR merging first.
 - `はい（ただし<PR>のマージが先）` — closes by code, but only after a named PR lands.
 
-`いいえ` is for reasons that survive Phase 4c's three probes. A red `reviewDecision`, a failing
+`いいえ` is for reasons that survive Phase 4c's three probes. A standing `CHANGES_REQUESTED` from an `OWNER`, `MEMBER`, or `COLLABORATOR` is a merge condition (Phase 4c):
+the cell is `いいえ` and names who has to lift it. Any other red `reviewDecision`, a failing
 check, or a stale Approve is **never** a `いいえ` on its own — run the probes, and if nothing gates
 the merge, the cell is `はい` and those values go in the separate 「赤いけど止めてへん状態」 table.
 Writing `いいえ` from a flag sends the author chasing a gate that does not exist.
@@ -1971,7 +1971,7 @@ For every unresolved thread, produce one row:
 `isResolved` を見て「未対応」と書くのと同じ誤りや。確かめる前に「詰まり」「ブロッカー」
 「マージへの一手」と呼ぶな。
 
-公開リポジトリの運用条件（bot の指摘の解決）は、GitHub が強制しなくてもマージ条件として残る。下の3手は GitHub 側の強制を調べる手順なので、この運用条件を消さず、可否欄では両方を分けて書く。
+公開リポジトリの運用条件は、GitHub が強制しなくてもマージ条件として残る。中身は bot の指摘の解決と、`self-review` の「Ready とマージの前の確かめ」（判定と、残っている `CHANGES_REQUESTED`）。下の3手は GitHub 側の強制を調べる手順なので、この運用条件を消さず、可否欄では両方を分けて書く。下の「赤い状態」の扱いは、この運用条件に当たらない値だけに当てる。
 
 止める仕組みを探す3手（3つとも走らせてから可否を言う）:
 
@@ -1990,11 +1990,11 @@ gh pr list --repo <O>/<R> --state merged --limit 5 --json number,reviewDecision,
 | 置き場所 | 何を入れるか |
 |---|---|
 | 「止める仕組みを探した結果」 | 上の3手の出力。無ければ「無い」と先に書く |
-| 「赤いけど止めてへん状態」 | CHANGES_REQUESTED / 赤いチェック / UNSTABLE / 古い Approve。赤く塗らん |
+| 「赤いけど止めてへん状態」 | 運用条件に当たらない CHANGES_REQUESTED / 赤いチェック / UNSTABLE / 古い Approve。赤く塗らん |
 
 Detection: マージ可否を答えた AND 上の3手の出力が報告に無い = VIOLATION。
 Detection: `reviewDecision` か失敗チェックを「詰まり」「ブロッカー」「必要」と書いた
-  AND それが必須設定であることを示してへん = VIOLATION。
+  AND それが必須設定であることも、上の運用条件に当たることも示してへん = VIOLATION。
 Detection: 帳票で赤いけど止めてへん状態を、止める仕組みと同じ表に並べた = VIOLATION。
 
 Origin: 2026-08-25 example-org/example-web#3471。`CHANGES_REQUESTED` と赤い Vercel を
@@ -2094,7 +2094,7 @@ These are pointers back to memory / rules — full details live in the linked so
 - **Trial-and-error before kouiso copy-paste** → memory: "取得失敗時の trial-and-error". Failure = my approach is wrong.
 - **Sticky unresolved-blocker banner** → memory: "未解決ブロッカーの粘着提示". Prepend banner to every report until kouiso decides.
 - **Submit operation** → memory: "Submit 運用". Immediate simple action, no roundtrip.
-- **Scope filter** → memory: "レビュー scope 決定". Draft / Approved / non-Code-Review status → exclude.
+- **Scope filter** → memory: "レビュー scope 決定". Draft / review gate passed on the current head (Phase 0.5a) / non-Code-Review status → exclude.
 - **Recursive spec fetch incl. path references** → memory: "仕様再帰の対象範囲". Recurse ≥ 2 levels until zero new URLs/paths.
 - **GitHub writes** → `prohibitions-core-github.md` §1.1: kouiso verbatim approval per write.
 - **Catalog severity** → 「レビュー基準 — 判断の物差し」節（このファイル内）の Severity Tags / Severity Decision Tree。
