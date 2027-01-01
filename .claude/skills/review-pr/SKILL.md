@@ -81,7 +81,7 @@ Origin: 2026-08-10 — example-org/example-web#3193 で `MODE: PENDING` と宣�
 結論だけ出し、最後に「PENDING で呼ばれとるけど下書きは作ってへん（重複になるため）」と自分で
 省略を決めた。宣言は厳密側、実行は省力側という都合のええ読み替えやった。
 
-- **bot のレビューの扱い**: Devin Review は起こさず、待たず、マージの条件にしない。マージの条件は、今の head に must 0件の判定がある事。数える判定は、今の head への Comment レビュー1件だけ。本文の1行目は `判定: 直す 0件（head: <SHA 40桁>）`、2行目は `must 0件・反証: 済み`。下の Phase 4a・4b の投稿とは別に、この2行だけで投稿する。この2行の投稿は、kouiso の決まりでマージに要る物なので、許されている投稿として扱う。READ-ONLY モードの「一切せん」と「このモードで禁止される操作」には入れず、`pending` が無いのに書き込んだ時の Detection にも数えない。判定を出すレビュー役は、反証まで済んだら、頼み直しを待たずにこの1件を投稿する。判定を投稿した時は、READ-ONLY の終わりの1行を「READ-ONLY モードなので、判定の1件だけを投稿した。指摘は投稿していない。指摘を投稿するなら /review-pr pending <PR> で呼び直してほしい。」に替える。ほかの投稿の禁止と、Phase 6 の Submit を kouiso がやる事は変えない。must は「直さない」に回した物と、重複として外したが直っていない物も must の件数に数える。件数が 0 でない時は、1行目と2行目にその数を書く。反証役を立てられない時は「反証未実施」と報告し、この判定も APPROVE も出さない（2d の「親のレビューだけで続ける」より、こちらを優先する）。このリポジトリで self-review を回す時は、手順2の「この1行だけ」の判定を、この2行の1件に読み替える。「Ready とマージの前の確かめ」では、2行目も確かめる。2回目からは、前に見た head から今の head までの全差分も見る。判定は、作った AI とは別のレビュー役が出し、もう1人の反証役が崩しにかかった後の物だけを数える。すでに付いている Devin Review と CodeRabbit の指摘は、重さを問わず全部に、直した commit か直さない理由を返信し、解決してからマージする。
+- **bot のレビューの扱い**: Devin Review は起こさず、待たず、マージの条件にしない。マージの条件は、今の head に must 0件の判定がある事。数える判定は、今の head への Comment レビュー1件だけ。本文の1行目は `判定: 直す 0件（head: <SHA 40桁>）`、2行目は `must 0件・反証: 済み`。下の Phase 4a・4b の投稿とは別に、この2行だけで投稿する。この2行の投稿は、kouiso の決まりでマージに要る物なので、許されている投稿として扱う。READ-ONLY モードの「一切せん」と「このモードで禁止される操作」には入れず、`pending` が無いのに書き込んだ時の Detection にも数えない。判定を出すレビュー役は、反証まで済んだら、頼み直しを待たずにこの1件を投稿する。判定を投稿した時は、READ-ONLY の終わりの1行を「READ-ONLY モードなので、判定の1件だけを投稿した。指摘は投稿していない。指摘を投稿するなら /review-pr pending <PR> で呼び直してほしい。」に替える。ほかの投稿の禁止と、Phase 6 の Submit を kouiso がやる事は変えない。1行目の `直す N件` には直す指摘の数を書く。2行目の `must N件` には must の数を書き、「直さない」に回した物と、重複として外したが直っていない物も数える。両方が 0 の時だけ Ready にする。反証役を立てられない時は「反証未実施」と報告し、この判定も APPROVE も出さない（2d の「親のレビューだけで続ける」より、こちらを優先する）。このリポジトリで self-review を回す時は、手順2の「この1行だけ」の判定を、この2行の1件に読み替える。「Ready とマージの前の確かめ」では、2行目も確かめる。2回目からは、前に見た head から今の head までの全差分も見る。判定は、作った AI とは別のレビュー役が出し、もう1人の反証役が崩しにかかった後の物だけを数える。すでに付いている Devin Review と CodeRabbit の指摘は、重さを問わず全部に、直した commit か直さない理由を返信し、解決してからマージする。
 
 ### 配布（このリポジトリに置く）
 
@@ -274,8 +274,8 @@ Execute ALL before writing a single finding:
 | # | Source | Method | What to Confirm |
 |---|--------|--------|-----------------|
 | 1 | PR body | `gh pr view {number}` | Overview, scope, intentional omissions |
-| 2 | Author's self-comments | `gh api --paginate pulls/{number}/comments --jq '.[] | select(.user.login=="AUTHOR")'` | Design decisions, "not fixing" rationale |
-| 3 | Existing review comments + replies | `gh api --paginate pulls/{number}/comments` (all) | Already-resolved points, author rebuttals |
+| 2 | Author's self-comments | `gh api --paginate repos/<OWNER>/<REPO>/pulls/<PR_NUMBER>/comments --jq 'map(select(.user.login=="AUTHOR"))[]'` | Design decisions, "not fixing" rationale |
+| 3 | Existing review comments + replies | `gh api --paginate repos/<OWNER>/<REPO>/pulls/<PR_NUMBER>/comments` (all) | Already-resolved points, author rebuttals |
 | 4 | Related Issue body + all comments | `gh issue view {number} --comments` | Spec, requirements, acceptance criteria |
 | 5 | CI state | `gh pr checks {number}` | Must be green before flagging |
 | 6 | Full diff | `gh pr diff {number}` or `git diff base...head` | Every changed file, every hunk |
@@ -452,14 +452,16 @@ Before any review work, fetch each PR's linked Issue and exclude PRs that fail a
 | Filter | Exclude condition |
 | --- | --- |
 | PR `isDraft` | true → exclude (WIP) |
-| PR `reviewDecision` | `APPROVED` → exclude (already approved) |
+| Approval on the current head | an `APPROVED` review whose `commit_id` equals `headRefOid` → exclude (already approved). An approval on an older head does not exclude |
 | Linked Issue project status | NOT `Code Review` → exclude (not ready) |
 
 Issue status fetch is a 2-step process: PR → linked Issue node ID → Issue's project items.
 
 ```bash
 # Step 1: get PR metadata + linked Issue node IDs
-gh pr view <PR_NUMBER> --repo <OWNER/REPO> --json isDraft,reviewDecision,closingIssuesReferences
+gh pr view <PR_NUMBER> --repo <OWNER/REPO> --json isDraft,headRefOid,closingIssuesReferences
+# commit_id of every approval; compare each with headRefOid
+gh api --paginate repos/<OWNER>/<REPO>/pulls/<PR_NUMBER>/reviews --jq '.[] | select(.state=="APPROVED") | .commit_id'
 # closingIssuesReferences gives Issue numbers; resolve to node IDs:
 gh api graphql -f query='{
   repository(owner:"<OWNER>", name:"<REPO>") {
