@@ -8,7 +8,7 @@
 - `broker-probes` は macOS に `bwrap` が無いと実行の検査を飛ばすので、見る所を直す PR は `bwrap` が使える Linux でも流し、飛ばしていない事を確かめる
 - 教材を直す PR は、受領証の検査を `CI_EVENT_NAME=pull_request CI_PR_BASE_SHA=$(git merge-base origin/main HEAD) bash .github/ci/run.sh material-receipts` で流す
 - PR の base: `main`
-- `self-review` と `pr-self-comment` は、社内の共通の手順の写し。ここでは直さない
+- `self-review` と `pr-self-comment` は、社内の共通の手順の写し。直す時は、写し元も同じ内容に直す
 
 ## GitHub Project での作業管理
 
