@@ -1410,6 +1410,7 @@ posted at all.** It goes in the HTML sheet and the chat summary, where kouiso de
 同じレビューで、一番関わりの深い変更ファイルにファイル単位のスレッド（`subject_type=file`）を1件につき1つ付け、
 `must: 本文の N 件目` とだけ書く（付け方は `self-review` の「流れ」の3）。本文や会話欄だけに書いて、スレッドを付けないままにしない。
 マージの可否は、スレッドの解決の印で数えるため。
+`pending` の時は、印のスレッドを足した下書きで止め、submit しない。本文に書く中身も kouiso に渡し、Submit は kouiso がやる（Phase 6）。
 
 Reason: an unanchored comment lands as a PR-level wall of text the author cannot act on in
 place. It reads as a blocker without a location, and the thread cannot be resolved by an edit.
